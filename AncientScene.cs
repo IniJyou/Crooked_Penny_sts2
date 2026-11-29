@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -29,6 +30,12 @@ internal sealed class AncientScene(AncientEventModel ancient, EventOption[] opti
             AccessTools.Method(typeof(EventSynchronizer), "SaveEventOptionToHistory"));
     private static readonly AccessTools.FieldRef<EventSynchronizer, List<Task>> PendingTasks =
         AccessTools.FieldRefAccess<EventSynchronizer, List<Task>>("_pendingOptionTasks");
+    private static readonly Func<NAncientEventLayout, bool> IsLastDialogueLine = AccessTools.MethodDelegate<Func<NAncientEventLayout, bool>>(
+        AccessTools.PropertyGetter(typeof(NAncientEventLayout), "IsDialogueOnLastLine"));
+    private static readonly AccessTools.FieldRef<NAncientEventLayout, AncientEventModel> LayoutAncient =
+        AccessTools.FieldRefAccess<NAncientEventLayout, AncientEventModel>("_ancientEvent");
+    private static readonly AccessTools.FieldRef<NAncientEventLayout, Tween?> DialogueTween =
+        AccessTools.FieldRefAccess<NAncientEventLayout, Tween?>("_contentTween");
 
     private CoinKey Key => new(CoinScene.Ancient, ancient.Owner!.NetId);
     private CoinResult _result;
@@ -37,6 +44,8 @@ internal sealed class AncientScene(AncientEventModel ancient, EventOption[] opti
     private bool _waiting;
     private bool _busy;
     private bool _startedVanilla;
+    private bool _readyAnnounced;
+    private bool _dialogueReady;
     private VBoxContainer? _panel;
     private NEventRoom? _screen;
     public bool IsBusy => _busy;
@@ -66,7 +75,8 @@ internal sealed class AncientScene(AncientEventModel ancient, EventOption[] opti
 
         return command.Action switch
         {
-            CoinAction.Flip => _result == CoinResult.Pending,
+            CoinAction.AncientDialogueReady => !_dialogueReady && _result == CoinResult.Pending,
+            CoinAction.Flip => _dialogueReady && _result == CoinResult.Pending,
             CoinAction.Claim or CoinAction.Pass => _result == CoinResult.Lost,
             CoinAction.Select => _result == CoinResult.Won && command.Round == _round &&
                 command.Option >= 0 && command.Option < options.Length && !options[command.Option].IsLocked,
@@ -76,6 +86,13 @@ internal sealed class AncientScene(AncientEventModel ancient, EventOption[] opti
 
     public void Apply(CoinCommand command)
     {
+        if (command.Action == CoinAction.AncientDialogueReady)
+        {
+            _dialogueReady = true;
+            Render();
+            return;
+        }
+
         _waiting = false;
         if (command.Action == CoinAction.Flip)
         {
@@ -89,6 +106,17 @@ internal sealed class AncientScene(AncientEventModel ancient, EventOption[] opti
         Render();
         var task = TaskHelper.RunSafely(Settle(command));
         PendingTasks(RunManager.Instance.EventSynchronizer).Add(task);
+    }
+
+    private void AnnounceDialogueReady(NAncientEventLayout layout)
+    {
+        if (_readyAnnounced || ancient.IsFinished || _startedVanilla || _screen is not { } screen ||
+            !GodotObject.IsInstanceValid(screen) || !screen.IsInsideTree() || screen.Layout != layout)
+            return;
+
+        _readyAnnounced = true;
+        // Each player finishes their own dialogue. The host relays readiness before accepting their flip.
+        CoinNetwork.Request(Key, CoinAction.AncientDialogueReady);
     }
 
     private async Task Settle(CoinCommand command)
@@ -152,14 +180,15 @@ internal sealed class AncientScene(AncientEventModel ancient, EventOption[] opti
         if (_panel is not { } panel || !GodotObject.IsInstanceValid(panel))
             return;
 
-        panel.GetParent<Control>().Visible = !ancient.IsFinished && !_startedVanilla;
+        var canShow = _dialogueReady && !ancient.IsFinished && !_startedVanilla;
+        panel.GetParent<Control>().Visible = canShow;
         foreach (var child in panel.GetChildren())
         {
             panel.RemoveChild(child);
             child.QueueFree();
         }
 
-        if (ancient.IsFinished || _startedVanilla)
+        if (!canShow)
             return;
 
         var flip = CoinUi.AddFlipButton(panel, CoinScene.Ancient);
@@ -191,6 +220,17 @@ internal sealed class AncientScene(AncientEventModel ancient, EventOption[] opti
                 button.ExpandIcon = true;
                 button.TooltipText = options[i].Description.GetFormattedText();
             }
+        }
+    }
+
+    [HarmonyPatch(typeof(NAncientEventLayout), "SetDialogueLineAndAnimate")]
+    private static class OnLastDialogueLine
+    {
+        private static void Postfix(NAncientEventLayout __instance)
+        {
+            if (IsLastDialogueLine(__instance) && DialogueTween(__instance) is { } tween &&
+                Scenes.TryGetValue(LayoutAncient(__instance), out var scene))
+                tween.Finished += () => scene.AnnounceDialogueReady(__instance);
         }
     }
 

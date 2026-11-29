@@ -9,7 +9,7 @@ using MegaCrit.Sts2.Core.Runs;
 namespace CrookedPenny;
 
 internal enum CoinScene { Rewards, Merchant, Ancient, Treasure, EventRewards }
-internal enum CoinAction { Flip, Pass, Select, Claim, RemoveCard, Rejected }
+internal enum CoinAction { Flip, Pass, Select, Claim, RemoveCard, Rejected, AncientDialogueReady }
 internal enum CoinResult { Pending, Won, Lost }
 
 internal readonly record struct CoinKey(CoinScene Scene, ulong Owner, int Batch = 0);
