@@ -204,12 +204,17 @@ internal static class CoinUi
             (CoinScene.Ancient, false) => Text($"从这组选项独立选择 {multiplier} 次。", $"Choose from the same options {multiplier} times."),
             (CoinScene.Treasure, true) => Text("待领遗物数量按抽中的倍率增加。", "Multiply the remaining relics by the roll."),
             (CoinScene.Treasure, false) => Text($"待领遗物数量 ×{multiplier}。", $"Multiply the remaining relics by {multiplier}."),
+            (CoinScene.Combat, true) => Text("按本次倍率增加存活敌人和战后新生成的奖励。", "Multiply living enemies and newly rolled loot by the rolled multiplier."),
+            (CoinScene.Combat, false) => Text($"存活敌人 ×{multiplier}，战后的奖励也独立生成 {multiplier} 份。", $"Living enemies ×{multiplier}, with {multiplier} independently rolled sets of loot."),
             (_, true) => Text("尚未领取的可复制奖励按抽中的倍率增加。", "Multiply eligible unclaimed rewards by the roll."),
             _ => Text($"可复制的未领奖励 ×{multiplier}。", $"Multiply eligible unclaimed rewards by {multiplier}.")
         };
-        var failure = scene == CoinScene.Merchant
-            ? Text("清空商店并留下 1 金币。", "Empty the shop and leave 1 gold.")
-            : Text("清空剩余奖励并发放 1 金币。", "Clear the remaining rewards and award 1 gold.");
+        var failure = scene switch
+        {
+            CoinScene.Merchant => Text("清空商店并留下 1 金币。", "Empty the shop and leave 1 gold."),
+            CoinScene.Combat => Text("清除敌人，每人只获得 1 金币。", "Clear the enemies and leave 1 gold per player."),
+            _ => Text("清空剩余奖励并发放 1 金币。", "Clear the remaining rewards and award 1 gold.")
+        };
         var successDetails = rules.RandomMultiplier ? $"{success}\n{effect}" : effect;
         return Text($"成功 {rules.SuccessPercent}% · {successDetails}\n失败 {100 - rules.SuccessPercent}% · {failure}",
             $"{rules.SuccessPercent}% success · {successDetails}\n{100 - rules.SuccessPercent}% failure · {failure}");

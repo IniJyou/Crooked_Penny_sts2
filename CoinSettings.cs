@@ -9,13 +9,13 @@ using MegaCrit.Sts2.Core.Runs;
 
 namespace CrookedPenny;
 
-internal readonly record struct CoinRules(int SuccessPercent, int Multiplier, bool RandomMultiplier)
+internal readonly record struct CoinRules(int SuccessPercent, int Multiplier, bool RandomMultiplier, bool CombatMultiplierEnabled)
 {
     internal const int MinimumRandomMultiplier = 2;
     internal const int MaximumMultiplier = 10;
 
-    internal static CoinRules From(int successPercent, int multiplier, bool randomMultiplier) =>
-        new(Math.Clamp(successPercent, 0, 100), Math.Clamp(multiplier, 1, MaximumMultiplier), randomMultiplier);
+    internal static CoinRules From(int successPercent, int multiplier, bool randomMultiplier, bool combatMultiplierEnabled) =>
+        new(Math.Clamp(successPercent, 0, 100), Math.Clamp(multiplier, 1, MaximumMultiplier), randomMultiplier, combatMultiplierEnabled);
 }
 
 public sealed class CoinSettings : SimpleModConfig
@@ -39,7 +39,9 @@ public sealed class CoinSettings : SimpleModConfig
         set => _multiplier = Math.Clamp(value, 1, CoinRules.MaximumMultiplier);
     }
 
-    internal static CoinRules Current => new(SuccessPercent, RewardMultiplier, RandomMultiplier);
+    public static bool CombatMultiplierEnabled { get; set; }
+
+    internal static CoinRules Current => new(SuccessPercent, RewardMultiplier, RandomMultiplier, CombatMultiplierEnabled);
 
     internal static void Register()
     {
@@ -116,6 +118,7 @@ public sealed class CoinRulesMessage : ICustomMessage
         writer.WriteInt(Rules.SuccessPercent, 8);
         // Use the spare bit in the multiplier field to keep the rules packet the same size.
         writer.WriteInt(Rules.Multiplier | (Rules.RandomMultiplier ? RandomMultiplierBit : 0), 5);
+        writer.WriteBool(Rules.CombatMultiplierEnabled);
     }
 
     public void Deserialize(PacketReader reader)
@@ -126,6 +129,6 @@ public sealed class CoinRulesMessage : ICustomMessage
 
         var chance = reader.ReadInt(8);
         var multiplier = reader.ReadInt(5);
-        Rules = CoinRules.From(chance, multiplier & (RandomMultiplierBit - 1), (multiplier & RandomMultiplierBit) != 0);
+        Rules = CoinRules.From(chance, multiplier & (RandomMultiplierBit - 1), (multiplier & RandomMultiplierBit) != 0, reader.ReadBool());
     }
 }

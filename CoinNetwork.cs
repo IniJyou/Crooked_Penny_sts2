@@ -8,7 +8,7 @@ using MegaCrit.Sts2.Core.Runs;
 
 namespace CrookedPenny;
 
-internal enum CoinScene { Rewards, Merchant, Ancient, Treasure, EventRewards }
+internal enum CoinScene { Rewards, Merchant, Ancient, Treasure, EventRewards, Combat }
 internal enum CoinAction { Flip, Pass, Select, Claim, RemoveCard, Rejected, AncientDialogueReady }
 internal enum CoinResult { Pending, Won, Lost }
 
@@ -116,9 +116,7 @@ internal static class CoinNetwork
         {
             Won = won,
             Seed = RandomNumberGenerator.GetInt32(int.MaxValue),
-            Multiplier = won && rules.RandomMultiplier
-                ? RandomNumberGenerator.GetInt32(CoinRules.MinimumRandomMultiplier, CoinRules.MaximumMultiplier + 1)
-                : rules.Multiplier
+            Multiplier = won ? MultiplierForSuccess(rules) : rules.Multiplier
         };
         if (_service.Type == NetGameType.Host)
             CustomTargetedMessageWrapper.Send(new CoinMessage(_location, message.Key, command, true));
@@ -127,6 +125,12 @@ internal static class CoinNetwork
     }
 
     private static bool FlipCoin() => RandomNumberGenerator.GetInt32(100) < CoinSettings.Current.SuccessPercent;
+
+    internal static int RollCombatMultiplier() => FlipCoin() ? MultiplierForSuccess(CoinSettings.Current) : 0;
+
+    private static int MultiplierForSuccess(CoinRules rules) => rules.RandomMultiplier
+        ? RandomNumberGenerator.GetInt32(CoinRules.MinimumRandomMultiplier, CoinRules.MaximumMultiplier + 1)
+        : rules.Multiplier;
 
     private static void Reject(CoinMessage request, ICoinScene scene)
     {

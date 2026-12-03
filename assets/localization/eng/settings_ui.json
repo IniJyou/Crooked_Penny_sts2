@@ -1,5 +1,6 @@
 {
   "CROOKEDPENNY-SUCCESS_PERCENT.title": "Success chance",
   "CROOKEDPENNY-RANDOM_MULTIPLIER.title": "Random multiplier (×2–×10)",
-  "CROOKEDPENNY-REWARD_MULTIPLIER.title": "Fixed multiplier"
+  "CROOKEDPENNY-REWARD_MULTIPLIER.title": "Fixed multiplier",
+  "CROOKEDPENNY-COMBAT_MULTIPLIER_ENABLED.title": "Combat coin"
 }

@@ -181,7 +181,7 @@ internal sealed class RewardScene(RewardsSet set) : ICoinScene
     {
         private static void Postfix(RewardsSet set)
         {
-            if (set.Rewards.Count == 0)
+            if (set.Rewards.Count == 0 || CombatScene.Multiplier(set.Room) == 0)
                 return;
 
             var scene = Batches.GetValue(set, static value => new RewardScene(value));
