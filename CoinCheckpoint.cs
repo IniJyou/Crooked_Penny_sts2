@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Serialization;
 using MegaCrit.Sts2.Core.Rooms;
@@ -67,10 +67,8 @@ internal static class CoinCheckpoint
 
         var fileName = GetFileName(multiplayer);
         var checkpoint = new Checkpoint(1, scene, Serialize(run), entries);
-        Directory.CreateDirectory(Path.GetDirectoryName(fileName)!);
-        var temporaryFile = fileName + ".tmp";
-        File.WriteAllText(temporaryFile, JsonSerializer.Serialize(checkpoint));
-        File.Move(temporaryFile, fileName, overwrite: true);
+        if (!ModStorage.For("CrookedPenny").WriteText(fileName, JsonSerializer.Serialize(checkpoint)))
+            return;
         _captured = checkpoint;
         _capturedState = activeState;
         if (owner is { } playerId)
@@ -91,8 +89,8 @@ internal static class CoinCheckpoint
     internal static string Serialize<T>(T value) => JsonSerializer.Serialize(value, JsonSerializationUtility.GetTypeInfo<T>());
     internal static T Deserialize<T>(string data) => JsonSerializer.Deserialize(data, JsonSerializationUtility.GetTypeInfo<T>())!;
 
-    private static string GetFileName(bool multiplayer) => ProjectSettings.GlobalizePath(
-        SaveManager.Instance.GetProfileScopedPath(multiplayer ? "crooked_penny_mp.json" : "crooked_penny_sp.json"));
+    private static string GetFileName(bool multiplayer) =>
+        $"profile{SaveManager.Instance.CurrentProfileId}/{(multiplayer ? "crooked_penny_mp.json" : "crooked_penny_sp.json")}";
 
     private static bool SamePlace(SerializableRun original, SerializableRun checkpoint) =>
         original.StartTime == checkpoint.StartTime && original.SerializableRng.Seed == checkpoint.SerializableRng.Seed &&
@@ -105,11 +103,11 @@ internal static class CoinCheckpoint
 
         try
         {
-            var fileName = GetFileName(multiplayer);
-            if (!File.Exists(fileName))
+            var data = ModStorage.For("CrookedPenny").ReadText(GetFileName(multiplayer));
+            if (data == null)
                 return;
 
-            var checkpoint = JsonSerializer.Deserialize<Checkpoint>(File.ReadAllText(fileName));
+            var checkpoint = JsonSerializer.Deserialize<Checkpoint>(data);
             if (checkpoint is not { Format: 1 })
                 return;
 

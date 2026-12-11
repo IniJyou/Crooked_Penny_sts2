@@ -13,7 +13,11 @@
 
 ## 安装
 
-已验证游戏 v0.113.1 和 v0.114.0（测试分支），依赖 [BaseLib v3.4.8 或以上](https://github.com/Alchyr/BaseLib-StS2/releases)。通过 Steam 创意工坊订阅时，先安装 [BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)。手动安装时，将解压后的 `CrookedPenny` 文件夹放入游戏的 `mods` 目录，启动后在游戏设置中启用 Mod。
+v0.5.2 面向游戏 v0.115.0（测试分支），依赖 [BaseLib v3.4.9 或以上](https://github.com/Alchyr/BaseLib-StS2/releases)。通过 Steam 创意工坊订阅时，先安装 [BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)。手动安装时，将解压后的 `CrookedPenny` 文件夹放入游戏的 `mods` 目录，启动后在游戏设置中启用 Mod。
+
+v0.5.2 通过游戏的 `ModStorage` 保存掷币前的回滚快照。升级前已经写出的回滚快照仍在旧位置，升级后从原版存档继续；之后掷币会生成新版快照。
+
+在 v0.115.0 中验证了战后奖励、商店、宝箱、先古之民、战斗弯币成功与失败，以及商店回滚读档。两个 Mod 同时启用时，双人联机也通过了共享宝箱领取错误遗物、篝火休息和读档重连测试。
 
 联机玩家需使用相同版本的 Crooked Penny 和兼容的 BaseLib。当前构建属于预览版，包含后续多步流程的事件读档和 Steam 断线重连仍需验证。
 
